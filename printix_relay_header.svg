@@ -1,0 +1,131 @@
+<svg viewBox="0 0 1200 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0f3460;stop-opacity:1" />
+    </linearGradient>
+    
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#16a085;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2ecc71;stop-opacity:1" />
+    </linearGradient>
+    
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  
+  <!-- Grid pattern -->
+  <g opacity="0.1">
+    <path d="M0,0 L1200,0 L1200,300 L0,300 Z" fill="none" stroke="#16a085" stroke-width="0.5"/>
+    <line x1="0" y1="75" x2="1200" y2="75" stroke="#16a085" stroke-width="0.5"/>
+    <line x1="0" y1="150" x2="1200" y2="150" stroke="#16a085" stroke-width="0.5"/>
+    <line x1="0" y1="225" x2="1200" y2="225" stroke="#16a085" stroke-width="0.5"/>
+    <line x1="300" y1="0" x2="300" y2="300" stroke="#16a085" stroke-width="0.5"/>
+    <line x1="600" y1="0" x2="600" y2="300" stroke="#16a085" stroke-width="0.5"/>
+    <line x1="900" y1="0" x2="900" y2="300" stroke="#16a085" stroke-width="0.5"/>
+  </g>
+  
+  <!-- Left side: Windows/LPD icon -->
+  <g transform="translate(80, 80)">
+    <!-- Windows icon stylized -->
+    <rect x="0" y="0" width="50" height="50" rx="8" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.6"/>
+    <rect x="5" y="5" width="18" height="18" fill="url(#accent)" opacity="0.8"/>
+    <rect x="27" y="5" width="18" height="18" fill="url(#accent)" opacity="0.6"/>
+    <rect x="5" y="27" width="18" height="18" fill="url(#accent)" opacity="0.6"/>
+    <rect x="27" y="27" width="18" height="18" fill="url(#accent)" opacity="0.8"/>
+    
+    <!-- Port 515 label -->
+    <text x="25" y="75" font-family="'Courier New', monospace" font-size="12" fill="#16a085" text-anchor="middle" font-weight="bold">:515</text>
+  </g>
+  
+  <!-- Flow arrows -->
+  <g opacity="0.8">
+    <!-- Arrow 1 -->
+    <line x1="180" y1="125" x2="280" y2="125" stroke="url(#accent)" stroke-width="3" stroke-dasharray="5,5">
+      <animate attributeName="stroke-dashoffset" from="10" to="0" dur="1.5s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="280,125 270,120 270,130" fill="#16a085"/>
+    
+    <!-- Arrow 2 -->
+    <line x1="520" y1="125" x2="620" y2="125" stroke="url(#accent)" stroke-width="3" stroke-dasharray="5,5">
+      <animate attributeName="stroke-dashoffset" from="10" to="0" dur="1.5s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="620,125 610,120 610,130" fill="#16a085"/>
+  </g>
+  
+  <!-- Center: Relay icon -->
+  <g transform="translate(330, 80)">
+    <circle cx="50" cy="45" r="45" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.4"/>
+    <circle cx="50" cy="45" r="35" fill="none" stroke="url(#accent)" stroke-width="2" opacity="0.6">
+      <animate attributeName="r" values="35;38;35" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    
+    <!-- Relay symbol -->
+    <g transform="translate(50, 45)">
+      <circle cx="0" cy="0" r="8" fill="url(#accent)" filter="url(#glow)">
+        <animate attributeName="opacity" values="0.8;1;0.8" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <path d="M-15,-15 L15,15 M-15,15 L15,-15" stroke="#2ecc71" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    
+    <text x="50" y="115" font-family="'Courier New', monospace" font-size="11" fill="#16a085" text-anchor="middle" font-weight="bold">RELAY</text>
+  </g>
+  
+  <!-- Right side: Cloud icon -->
+  <g transform="translate(670, 90)">
+    <!-- Cloud shape -->
+    <path d="M 25 30 Q 25 20 35 20 Q 40 10 50 10 Q 60 10 65 20 Q 75 20 75 30 Q 75 40 65 40 L 35 40 Q 25 40 25 30 Z" 
+          fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.7"/>
+    <circle cx="50" cy="32" r="3" fill="#2ecc71" opacity="0.8">
+      <animate attributeName="cy" values="32;28;32" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="50" y="70" font-family="'Courier New', monospace" font-size="12" fill="#16a085" text-anchor="middle" font-weight="bold">Printix</text>
+  </g>
+  
+  <!-- Title -->
+  <text x="600" y="200" font-family="'Segoe UI', Arial, sans-serif" font-size="56" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="2">
+    Printix Relay
+  </text>
+  
+  <!-- Subtitle -->
+  <text x="600" y="235" font-family="'Segoe UI', Arial, sans-serif" font-size="20" font-weight="300" fill="#16a085" text-anchor="middle" letter-spacing="3">
+    LPD → PRINTIX CLOUD PRINT
+  </text>
+  
+  <!-- Tech badges -->
+  <g transform="translate(420, 255)">
+    <rect x="0" y="0" width="80" height="24" rx="12" fill="#16a085" opacity="0.3"/>
+    <text x="40" y="16" font-family="'Courier New', monospace" font-size="11" fill="#2ecc71" text-anchor="middle" font-weight="bold">Windows</text>
+  </g>
+  
+  <g transform="translate(515, 255)">
+    <rect x="0" y="0" width="60" height="24" rx="12" fill="#16a085" opacity="0.3"/>
+    <text x="30" y="16" font-family="'Courier New', monospace" font-size="11" fill="#2ecc71" text-anchor="middle" font-weight="bold">LPR</text>
+  </g>
+  
+  <g transform="translate(590, 255)">
+    <rect x="0" y="0" width="70" height="24" rx="12" fill="#16a085" opacity="0.3"/>
+    <text x="35" y="16" font-family="'Courier New', monospace" font-size="11" fill="#2ecc71" text-anchor="middle" font-weight="bold">OAuth2</text>
+  </g>
+  
+  <g transform="translate(675, 255)">
+    <rect x="0" y="0" width="50" height="24" rx="12" fill="#16a085" opacity="0.3"/>
+    <text x="25" y="16" font-family="'Courier New', monospace" font-size="11" fill="#2ecc71" text-anchor="middle" font-weight="bold">Go</text>
+  </g>
+  
+  <!-- Decorative circuit lines -->
+  <g opacity="0.15" stroke="#16a085" stroke-width="1" fill="none">
+    <path d="M 50 250 L 100 250 L 100 280"/>
+    <path d="M 1150 50 L 1150 20 L 1100 20"/>
+    <circle cx="100" cy="280" r="2" fill="#16a085"/>
+    <circle cx="1100" cy="20" r="2" fill="#16a085"/>
+  </g>
+</svg>

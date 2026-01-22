@@ -1,0 +1,30 @@
+version: 2
+
+project_name: printix-relay
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: printix-relay
+    main: ./
+    binary: printix-relay
+    goos:
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    builds:
+      - printix-relay
+    format: zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  disable: true
