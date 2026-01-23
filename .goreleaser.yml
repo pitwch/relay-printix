@@ -4,24 +4,36 @@ project_name: printix-relay
 
 before:
   hooks:
-    - go mod tidy
+    - go mod download
 
 builds:
   - id: printix-relay
     main: ./
     binary: printix-relay
+    env:
+      - CGO_ENABLED=0
     goos:
       - windows
+      - linux
+      - darwin
     goarch:
       - amd64
       - arm64
+      - arm
+    goarm:
+      - "7"
+    ignore:
+      - goos: windows
+        goarch: arm
+      - goos: darwin
+        goarch: arm
 
 archives:
   - id: default
     builds:
       - printix-relay
     format: zip
-    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ if .Arm }}v{{ .Arm }}{{ end }}"
 
 checksum:
   name_template: "checksums.txt"
