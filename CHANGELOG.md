@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/pitwch/relay-printix/compare/v1.0.1...v1.1.0) (2026-01-23)
+
+
+### Features
+
+* add workflow_dispatch trigger and debug version output to release workflow ([9d809af](https://github.com/pitwch/relay-printix/commit/9d809af2648c944c63ee71e3e0dbeaab99e843b8))
+
 ## [1.0.1](https://github.com/pitwch/relay-printix/compare/v1.0.0...v1.0.1) (2026-01-23)
 
 
