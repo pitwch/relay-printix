@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/pitwch/relay-printix/compare/v1.1.1...v1.2.0) (2026-01-23)
+
+
+### Features
+
+* add multi-printer routing support via LPD queue mapping ([d1385e2](https://github.com/pitwch/relay-printix/commit/d1385e224d9edd495da59d4793e3f876d20da8aa))
+
 ## [1.1.1](https://github.com/pitwch/relay-printix/compare/v1.1.0...v1.1.1) (2026-01-23)
 
 
