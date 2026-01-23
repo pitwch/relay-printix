@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/pitwch/relay-printix/compare/v1.1.0...v1.1.1) (2026-01-23)
+
+
+### Bug Fixes
+
+* remove package-name from release-please config and switch goreleaser to binary format ([920a10f](https://github.com/pitwch/relay-printix/commit/920a10fc962ac3fef8c0f25fca4fe7f2a8436f85))
+
 ## [1.1.0](https://github.com/pitwch/relay-printix/compare/v1.0.1...v1.1.0) (2026-01-23)
 
 
