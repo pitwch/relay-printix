@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/pitwch/relay-printix/compare/v1.0.0...v1.0.1) (2026-01-23)
+
+
+### Bug Fixes
+
+* switch to ubuntu runner and expand build targets ([36e4e48](https://github.com/pitwch/relay-printix/commit/36e4e484c1c2448d23c9b193e0ae5eba94215a4b))
+
 ## 1.0.0 (2026-01-23)
 
 
