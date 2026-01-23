@@ -30,9 +30,10 @@ builds:
 
 archives:
   - id: default
-    builds:
+    ids:
       - printix-relay
-    format: zip
+    formats:
+      - binary
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ if .Arm }}v{{ .Arm }}{{ end }}"
 
 checksum:
