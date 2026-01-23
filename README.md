@@ -51,6 +51,31 @@ PRINTIX_PRINTER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 PRINTIX_QUEUE_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
 
+### Mehrere Printix-Drucker (Routing per LPD-Queue)
+
+Du kannst mit einem einzigen Dienst mehrere Printix Printer/Queues ansteuern. Dazu wird die im LPR-Port angegebene **Warteschlange** (`Queue`) verwendet.
+
+Die Queue wird normalisiert:
+
+- Leerzeichen am Anfang/Ende werden entfernt.
+- Alles wird in Kleinbuchstaben umgewandelt.
+- Mehrere Whitespaces werden zu einem Leerzeichen zusammengezogen.
+
+Konfiguration über JSON in ENV (eine Zeile):
+
+```ini
+# Default-Submit-Optionen (optional). Werte werden pro Queue überschrieben.
+PRINTIX_SUBMIT_DEFAULT_JSON={"color":false,"duplex":"NONE","page_orientation":"AUTO","copies":1,"media_size":"A4","scaling":"NOSCALE"}
+
+# Queue -> Printer/Queue + optionale Submit-Overrides
+PRINTIX_QUEUE_MAP_JSON={"buchhaltung":{"printer_id":"<PRINTER_ID_1>","queue_id":"<QUEUE_ID_1>","submit":{"color":true}},"lager":{"printer_id":"<PRINTER_ID_2>","queue_id":"<QUEUE_ID_2>","submit":{"media_size":"A6","copies":2}}}
+```
+
+Hinweise:
+
+- Wenn `PRINTIX_QUEUE_MAP_JSON` nicht gesetzt ist (oder die Queue nicht gefunden wird), wird der Default `PRINTIX_PRINTER_ID`/`PRINTIX_QUEUE_ID` verwendet.
+- Unter `submit` kannst du die Request-Body Felder von Printix `submit` setzen (z.B. `color`, `media_size`, `duplex`, `page_orientation`, `copies`, `scaling`, ...).
+
 ## Build
 
 ```powershell
@@ -80,7 +105,7 @@ Beim Start sollten Logs erscheinen wie:
 2. "Lokaler Drucker"
 3. "Neuer Port" → "LPR Port"
 4. Server/Adresse: `127.0.0.1`
-5. Warteschlange: `printix_queue` (frei wählbar; muss nur konsistent sein)
+5. Warteschlange: z.B. `buchhaltung` oder `lager` (frei wählbar; muss zu `PRINTIX_QUEUE_MAP_JSON` passen)
 6. Treiber: z.B. ein generischer PostScript/PCL Treiber (oder wie gewünscht)
 
 ## Als Windows Dienst installieren

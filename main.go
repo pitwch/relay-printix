@@ -27,12 +27,22 @@ const (
 )
 
 var (
-	printixClientID     string
-	printixClientSecret string
-	printixTenantID     string
-	printixPrinterID    string
-	printixQueueID      string
+	printixClientID      string
+	printixClientSecret  string
+	printixTenantID      string
+	printixPrinterID     string
+	printixQueueID       string
+	printixQueueMap      map[string]printixQueueConfig
+	printixSubmitDefault submitOptions
 )
+
+type submitOptions map[string]any
+
+type printixQueueConfig struct {
+	PrinterID string        `json:"printer_id"`
+	QueueID   string        `json:"queue_id"`
+	Submit    submitOptions `json:"submit"`
+}
 
 type printixTokenResponse struct {
 	AccessToken string `json:"access_token"`
@@ -379,6 +389,25 @@ func runRelay(ctx context.Context, serviceMode bool) error {
 	printixTenantID = os.Getenv("PRINTIX_TENANT_ID")
 	printixPrinterID = os.Getenv("PRINTIX_PRINTER_ID")
 	printixQueueID = os.Getenv("PRINTIX_QUEUE_ID")
+	printixQueueMap = nil
+	printixSubmitDefault = nil
+	if v := strings.TrimSpace(os.Getenv("PRINTIX_SUBMIT_DEFAULT_JSON")); v != "" {
+		var m submitOptions
+		if err := json.Unmarshal([]byte(v), &m); err != nil {
+			return fmt.Errorf("PRINTIX_SUBMIT_DEFAULT_JSON ungültig: %w", err)
+		}
+		printixSubmitDefault = m
+	}
+	if v := strings.TrimSpace(os.Getenv("PRINTIX_QUEUE_MAP_JSON")); v != "" {
+		var m map[string]printixQueueConfig
+		if err := json.Unmarshal([]byte(v), &m); err != nil {
+			return fmt.Errorf("PRINTIX_QUEUE_MAP_JSON ungültig: %w", err)
+		}
+		printixQueueMap = make(map[string]printixQueueConfig, len(m))
+		for k, cfg := range m {
+			printixQueueMap[normalizeQueueName(k)] = cfg
+		}
+	}
 
 	log.Printf("CFG: tenant_id=%q printer_id=%q queue_id=%q client_id_set=%t client_secret_set=%t", printixTenantID, printixPrinterID, printixQueueID, printixClientID != "", printixClientSecret != "")
 
@@ -414,8 +443,10 @@ func runRelay(ctx context.Context, serviceMode bool) error {
 			if !ok {
 				return nil
 			}
-			log.Printf("Job erhalten (host=%s queue=%s job=%d, %d bytes). Sende an Printix...", job.Host, job.Que, job.Job, len(job.Data))
-			err = sendToPrintix(job.Data, job.Job)
+			nq := normalizeQueueName(job.Que)
+			printerID, queueID, submit := resolvePrintixTarget(nq)
+			log.Printf("Job erhalten (host=%s queue=%s->%s job=%d, %d bytes). Sende an Printix (printer_id=%s queue_id=%s)...", job.Host, job.Que, nq, job.Job, len(job.Data), printerID, queueID)
+			err = sendToPrintix(job.Data, job.Job, printerID, queueID, submit)
 			if err != nil {
 				log.Printf("Printix API Fehler: %v", err)
 			} else {
@@ -425,7 +456,49 @@ func runRelay(ctx context.Context, serviceMode bool) error {
 	}
 }
 
-func sendToPrintix(pdfData []byte, jobID int) error {
+func normalizeQueueName(q string) string {
+	q = strings.TrimSpace(q)
+	q = strings.ToLower(q)
+	q = strings.Join(strings.Fields(q), " ")
+	return q
+}
+
+func resolvePrintixTarget(normalizedQueue string) (printerID string, queueID string, submit submitOptions) {
+	printerID = printixPrinterID
+	queueID = printixQueueID
+	submit = mergeSubmitOptions(printixSubmitDefault, nil)
+	if normalizedQueue == "" || printixQueueMap == nil {
+		return printerID, queueID, submit
+	}
+	cfg, ok := printixQueueMap[normalizedQueue]
+	if !ok {
+		return printerID, queueID, submit
+	}
+	if cfg.PrinterID != "" {
+		printerID = cfg.PrinterID
+	}
+	if cfg.QueueID != "" {
+		queueID = cfg.QueueID
+	}
+	submit = mergeSubmitOptions(printixSubmitDefault, cfg.Submit)
+	return printerID, queueID, submit
+}
+
+func mergeSubmitOptions(base submitOptions, override submitOptions) submitOptions {
+	if base == nil && override == nil {
+		return nil
+	}
+	out := submitOptions{}
+	for k, v := range base {
+		out[k] = v
+	}
+	for k, v := range override {
+		out[k] = v
+	}
+	return out
+}
+
+func sendToPrintix(pdfData []byte, jobID int, printerID string, queueID string, submit submitOptions) error {
 	token, err := getPrintixAccessToken()
 	if err != nil {
 		return err
@@ -434,9 +507,34 @@ func sendToPrintix(pdfData []byte, jobID int) error {
 	title := fmt.Sprintf("PxPrint %d", jobID)
 	title = titleSanitizer.ReplaceAllString(title, "")
 
-	submitURL := fmt.Sprintf("%s/tenants/%s/printers/%s/queues/%s/submit", printixApiBaseUrl, url.PathEscape(printixTenantID), url.PathEscape(printixPrinterID), url.PathEscape(printixQueueID))
+	submitURL := fmt.Sprintf("%s/tenants/%s/printers/%s/queues/%s/submit", printixApiBaseUrl, url.PathEscape(printixTenantID), url.PathEscape(printerID), url.PathEscape(queueID))
+	if submit == nil {
+		submit = submitOptions{}
+	}
+	if _, ok := submit["color"]; !ok {
+		submit["color"] = false
+	}
+	if _, ok := submit["duplex"]; !ok {
+		submit["duplex"] = "NONE"
+	}
+	if _, ok := submit["page_orientation"]; !ok {
+		submit["page_orientation"] = "AUTO"
+	}
+	if _, ok := submit["copies"]; !ok {
+		submit["copies"] = 1
+	}
+	if _, ok := submit["media_size"]; !ok {
+		submit["media_size"] = "A4"
+	}
+	if _, ok := submit["scaling"]; !ok {
+		submit["scaling"] = "NOSCALE"
+	}
+	body, err := json.Marshal(submit)
+	if err != nil {
+		return err
+	}
 	log.Printf("PRINTIX: submit start title=%q bytes=%d", title, len(pdfData))
-	submitReq, err := http.NewRequest("POST", submitURL, bytes.NewBufferString(`{"color":false,"duplex":"NONE","page_orientation":"AUTO","copies":1,"media_size":"A4","scaling":"NOSCALE"}`))
+	submitReq, err := http.NewRequest("POST", submitURL, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
