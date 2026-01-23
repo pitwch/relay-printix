@@ -6,20 +6,18 @@
 
 Damit kannst du z.B. einen "Dummy-Drucker" in Windows anlegen, der LPR an `127.0.0.1` sendet, während `printix-relay` den Job in Printix als Cloud-Print-Job anlegt.
 
+Vor allem wenn API oder Rest-API auf dem Server einen Printix - Drucker ansteuern sollen, kann dieses Tool sehr hilfreich sein.
+
 ## Was das Tool macht
 
 - Nimmt Druckjobs über **LPD/LPR** entgegen (RFC1179-Teilmenge).
 - Antwortet auch auf **Queue-Status Requests**, damit der Windows-"LPR Port Monitor" beim Einrichten nicht hängt.
 - Authentifiziert gegen Printix mit **OAuth2 Client Credentials**.
-- Nutzt den Printix-Workflow **Submit → Upload → CompleteUpload**:
-  - `POST /cloudprint/.../submit` (Version `1.1`)
-  - Upload des Dokuments via `PUT` zu `uploadLinks[0].url`
-  - `POST` auf den `uploadCompleted` Link
+- Nutzt den Printix-Workflow **Submit → Upload → CompleteUpload**
 
 ## Voraussetzungen
 
-- Windows 10/11
-- Go (zum Bauen), oder nur die fertige `printix-relay.exe`
+- `printix-relay.exe` herunterladen (siehe [Releases](https://github.com/pitwch/relay-printix/releases))
 - Printix **Cloud Print API Credentials** (Client ID + Client Secret)
 - Printix IDs:
   - Tenant ID
