@@ -50,6 +50,12 @@ C:\Tools\PrintixRelay\printix-relay.exe
 
 Erstelle im **gleichen Ordner** eine Datei `.env` (ohne Anführungszeichen):
 
+Du kannst als Startpunkt die mitgelieferte Beispielkonfiguration verwenden:
+
+```powershell
+Copy-Item .env.example .env
+```
+
 **Basis-Konfiguration (ein Drucker):**
 
 ```ini
