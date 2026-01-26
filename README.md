@@ -1,47 +1,56 @@
 # Printix Relay (LPD → Printix Cloud Print)
 
+> **🌐 Language / Sprache:** **English** | [Deutsch](README.de.md)
+
 ![Printix Relay](./printix_relay_header.svg)
 
-`printix-relay` stellt unter Windows einen lokalen **LPD/LPR-Endpunkt** bereit (Port `515`) und leitet eingehende Druckaufträge an die **Printix Cloud Print API** weiter.
+**Printix Relay** enables local applications and systems (e.g., ERP, warehouse management, REST APIs) to connect to the **Printix Cloud Print API** via the **LPR/LPD protocol** (port 515) – without direct API integration.
 
-Damit kannst du z.B. einen "Dummy-Drucker" in Windows anlegen, der LPR an `127.0.0.1` sendet, während `printix-relay` den Job in Printix als Cloud-Print-Job anlegt.
+The tool provides a local LPD server and automatically forwards incoming print jobs to Printix. Ideal for Windows environments where "dummy printers" need to be configured via LPR.
 
-Vor allem wenn API oder Rest-API auf dem Server einen Printix - Drucker ansteuern sollen, kann dieses Tool sehr hilfreich sein.
+## Download
 
-## Was das Tool macht
+**➡️ [Download Latest Release](https://github.com/pitwch/relay-printix/releases)**
 
-- Nimmt Druckjobs über **LPD/LPR** entgegen (RFC1179-Teilmenge).
-- Antwortet auch auf **Queue-Status Requests**, damit der Windows-"LPR Port Monitor" beim Einrichten nicht hängt.
-- Authentifiziert gegen Printix mit **OAuth2 Client Credentials**.
-- Nutzt den Printix-Workflow **Submit → Upload → CompleteUpload**
+Download the appropriate binary for your system:
 
-## Voraussetzungen
+- **Windows**: `printix-relay_vX.Y.Z_windows_amd64.exe`
+- **Linux**: `printix-relay_vX.Y.Z_linux_amd64`
+- **macOS**: `printix-relay_vX.Y.Z_darwin_arm64` (Apple Silicon) or `darwin_amd64` (Intel)
 
-- `printix-relay.exe` herunterladen (siehe [Releases](https://github.com/pitwch/relay-printix/releases))
-- Printix **Cloud Print API Credentials** (Client ID + Client Secret)
-- Printix IDs:
-  - Tenant ID
-  - Printer ID
-  - Queue ID
+## Prerequisites
 
-### Windows Features
+### Printix API Credentials
 
-Aktiviere in Windows Features:
+You need:
 
-- **LPR Port Monitor**
+- **Client ID** and **Client Secret** (OAuth2 Client Credentials)
+- **Tenant ID**
+- **Printer ID** and **Queue ID** (for each target printer)
 
-(ggf. auch: "LPD Print Service" ist normalerweise nicht notwendig, da `printix-relay` selbst den Server bereitstellt.)
+### Windows: Enable LPR Port Monitor
 
-## Konfiguration
+Enable in **Windows Features**:
 
-Die Konfiguration erfolgt über eine `.env` Datei.
+- **LPR Port Monitor** (Control Panel → Programs → Windows Features)
 
-Wichtig:
+> **Note:** "LPD Print Service" is **not** required, as `printix-relay` provides the LPD server itself.
 
-- Die `.env` wird zuerst aus dem **aktuellen Working Directory** geladen.
-- Falls nicht gefunden, wird aus dem **Ordner der EXE** geladen.
+## Installation & Configuration
 
-Lege eine Datei `.env` an (ohne Anführungszeichen):
+### 1. Place Binary
+
+Place the downloaded `printix-relay.exe` (Windows) or binary in a folder of your choice, e.g.:
+
+```text
+C:\Tools\PrintixRelay\printix-relay.exe
+```
+
+### 2. Create Configuration File
+
+Create a `.env` file in the **same folder** (without quotes):
+
+**Basic Configuration (single printer):**
 
 ```ini
 PRINTIX_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
@@ -51,111 +60,181 @@ PRINTIX_PRINTER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 PRINTIX_QUEUE_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
 
-### Mehrere Printix-Drucker (Routing per LPD-Queue)
+> **Note:** The `.env` is searched first in the **current directory**, then in the **EXE folder**.
 
-Du kannst mit einem einzigen Dienst mehrere Printix Printer/Queues ansteuern. Dazu wird die im LPR-Port angegebene **Warteschlange** (`Queue`) verwendet.
+### 3. Advanced: Multiple Printers (Queue Routing)
 
-Die Queue wird normalisiert:
+With **one** service, you can target multiple Printix printers. Routing is based on the **LPD queue name**.
 
-- Leerzeichen am Anfang/Ende werden entfernt.
-- Alles wird in Kleinbuchstaben umgewandelt.
-- Mehrere Whitespaces werden zu einem Leerzeichen zusammengezogen.
-
-Konfiguration über JSON in ENV (eine Zeile):
+**Example `.env` with multi-queue:**
 
 ```ini
-# Default-Submit-Optionen (optional). Werte werden pro Queue überschrieben.
+PRINTIX_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+PRINTIX_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+PRINTIX_TENANT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
+# Fallback (if queue not found in map)
+PRINTIX_PRINTER_ID=default-printer-id
+PRINTIX_QUEUE_ID=default-queue-id
+
+# Queue mapping (JSON, single line)
+PRINTIX_QUEUE_MAP_JSON={"accounting":{"printer_id":"printer-id-1","queue_id":"queue-id-1","submit":{"color":true,"media_size":"A4"}},"warehouse":{"printer_id":"printer-id-2","queue_id":"queue-id-2","submit":{"media_size":"A6","copies":2,"duplex":"LONG_EDGE"}}}
+
+# Optional: Global submit defaults
 PRINTIX_SUBMIT_DEFAULT_JSON={"color":false,"duplex":"NONE","page_orientation":"AUTO","copies":1,"media_size":"A4","scaling":"NOSCALE"}
-
-# Queue -> Printer/Queue + optionale Submit-Overrides
-PRINTIX_QUEUE_MAP_JSON={"buchhaltung":{"printer_id":"<PRINTER_ID_1>","queue_id":"<QUEUE_ID_1>","submit":{"color":true}},"lager":{"printer_id":"<PRINTER_ID_2>","queue_id":"<QUEUE_ID_2>","submit":{"media_size":"A6","copies":2}}}
 ```
 
-Hinweise:
+**Queue Normalization:**
 
-- Wenn `PRINTIX_QUEUE_MAP_JSON` nicht gesetzt ist (oder die Queue nicht gefunden wird), wird der Default `PRINTIX_PRINTER_ID`/`PRINTIX_QUEUE_ID` verwendet.
-- Unter `submit` kannst du die Request-Body Felder von Printix `submit` setzen (z.B. `color`, `media_size`, `duplex`, `page_orientation`, `copies`, `scaling`, ...).
+- Whitespace is trimmed and collapsed to single spaces
+- Everything is converted to lowercase
+- Example: `" Accounting  "` → `"accounting"`
 
-## Build
+**Submit Options per Queue:**
+
+Under `submit`, you can set any fields from the [Printix Submit API](https://printix.github.io/#_submit_example_version_1_1):
+
+- `color` (boolean)
+- `media_size` (e.g., `"A4"`, `"A6"`, `"LETTER"`)
+- `duplex` (`"NONE"`, `"LONG_EDGE"`, `"SHORT_EDGE"`)
+- `page_orientation` (`"AUTO"`, `"PORTRAIT"`, `"LANDSCAPE"`)
+- `copies` (number)
+- `scaling` (`"NOSCALE"`, `"FIT"`, ...)
+- and more
+
+## Usage
+
+### Manual Start (Testing)
+
+> **Important:** Port `515` requires **administrator privileges**.
 
 ```powershell
-go build
-```
-
-Das erzeugt eine `printix-relay.exe` im Projektordner.
-
-## Start (manuell)
-
-> Hinweis: Port `515` kann Admin-Rechte benötigen.
-
-```powershell
-# aus dem Ordner, wo auch die .env liegt
+# PowerShell as Administrator
+cd C:\Tools\PrintixRelay
 .\printix-relay.exe
 ```
 
-Beim Start sollten Logs erscheinen wie:
+**Expected logs on startup:**
 
-- `ENV: loaded .env`
-- `CFG: tenant_id=...`
-- `Printix Relay aktiv auf Port 515...`
+```text
+ENV: loaded .env
+CFG: tenant_id="..." printer_id="..." queue_id="..."
+RELAY: listening on 0.0.0.0:515
+Printix Relay aktiv auf Port 515...
+```
 
-## Windows "Dummy" Drucker anlegen (LPR → 127.0.0.1)
+### Configure Windows Printer (LPR → Printix)
 
-1. "Drucker hinzufügen"
-2. "Lokaler Drucker"
-3. "Neuer Port" → "LPR Port"
-4. Server/Adresse: `127.0.0.1`
-5. Warteschlange: z.B. `buchhaltung` oder `lager` (frei wählbar; muss zu `PRINTIX_QUEUE_MAP_JSON` passen)
-6. Treiber: z.B. ein generischer PostScript/PCL Treiber (oder wie gewünscht)
+How to create a "dummy printer" that sends via LPR to `printix-relay`:
 
-## Als Windows Dienst installieren
+1. **Control Panel** → **Devices and Printers** → **Add a printer**
+2. **"The printer that I want isn't listed"**
+3. **"Add a local printer..."**
+4. **"Create a new port"** → Type: **LPR Port**
+5. **Configure LPR port:**
+   - **Server/Address:** `127.0.0.1`
+   - **Queue:** e.g., `accounting` (must match your `.env`)
+6. **Choose driver:** e.g., "Generic / MS Publisher Color Printer" or a PostScript driver
+7. **Printer name:** e.g., "Printix Accounting"
 
-Du kannst den Relay als Windows Service installieren.
+**For multi-queue setup:**
 
-### Installation per PowerShell
+- Create **multiple printers** (e.g., "Printix Accounting", "Printix Warehouse")
+- Use different **queue names** for each (`accounting`, `warehouse`, ...)
+- The relay automatically routes to the correct Printix printer
 
-Passe den Pfad zur EXE an:
+## Install as Windows Service (Production)
+
+For continuous operation, you should set up `printix-relay` as a **Windows Service**.
+
+### Installation
+
+**PowerShell as Administrator:**
 
 ```powershell
-New-Service -Name "PrintixRelay" -BinaryPathName "C:\Pfad\zu\print-relay.exe" -DisplayName "Printix API Relay" -StartupType Automatic
+New-Service -Name "PrintixRelay" `
+  -BinaryPathName "C:\Tools\PrintixRelay\printix-relay.exe" `
+  -DisplayName "Printix API Relay" `
+  -StartupType Automatic
+
 Start-Service "PrintixRelay"
 ```
 
-Service verwalten:
+### Manage Service
 
 ```powershell
+# Check status
+Get-Service "PrintixRelay"
+
+# Stop/Start
 Stop-Service "PrintixRelay"
 Start-Service "PrintixRelay"
+Restart-Service "PrintixRelay"
 
-# Service entfernen
+# Remove service
 Stop-Service "PrintixRelay"
 sc.exe delete "PrintixRelay"
 ```
 
-Logs im Service-Modus:
+### Logs in Service Mode
 
-- Das Programm schreibt Logs nach `printix-relay.log` im selben Ordner wie die EXE.
+In service mode, the tool writes logs to:
 
-Wichtig für die `.env`:
+```text
+C:\Tools\PrintixRelay\printix-relay.log
+```
 
-- Lege `.env` im selben Ordner wie die EXE ab (empfohlen).
-- Alternativ kann `.env` auch im Working Directory des Services liegen.
+(in the same folder as the `.exe`)
+
+**Important:** Place the `.env` in the **same folder as the EXE**.
 
 ## Troubleshooting
 
-- **Wizard "hängt" beim LPR Port anlegen**
-  - Stelle sicher, dass `printix-relay` bereits läuft und auf `:515` lauscht.
-  - Das Tool beantwortet Status-Requests; falls es trotzdem hängt, Logs posten.
+### Wizard "hangs" when creating LPR port
 
-- **Keine Jobs sichtbar**
-  - In den Logs muss mindestens `LPD: connection from ...` erscheinen.
-  - Bei einem echten Druckjob: `LPD: job received ... bytes=...`
+- Ensure `printix-relay` is **already running** and listening on port `515`
+- Check logs: `RELAY: listening on 0.0.0.0:515`
 
-- **Port 515 belegt / permission denied**
-  - Als Administrator starten.
-  - Prüfe Konflikte: `netstat -ano | findstr ":515"`
+### No print jobs arriving
 
-- **Printix API Fehler**
-  - Logs enthalten Statuscodes für Token/Submit/Upload/CompleteUpload.
-  - Prüfe Tenant/Printer/Queue IDs.
-  
+- **Check logs:**
+  - On connection: `LPD: connection from ...`
+  - On job: `LPD: job received queue="..." job=... bytes=...`
+- **Check printer port:** Must point to `127.0.0.1:515`
+- **Queue name:** Must match `.env` (note normalization: lowercase, trim)
+
+### Port 515 in use / Permission denied
+
+- **Run as administrator** (Port 515 requires admin privileges)
+- Check for conflicts:
+
+  ```powershell
+  netstat -ano | findstr ":515"
+  ```
+
+### Printix API errors
+
+- **Analyze logs:** Contains HTTP status codes for Token/Submit/Upload
+- **Check credentials:** Client ID/Secret correct?
+- **Check IDs:** Do Tenant/Printer/Queue IDs exist in Printix?
+- **Network:** Firewall blocking outbound HTTPS connections?
+
+### Service won't start
+
+- **Check Event Viewer** (Windows Logs → Application)
+- `.env` in the **same folder as the EXE**?
+- Path in `BinaryPathName` correct?
+
+---
+
+## For Developers: Build from Source
+
+If you want to build the tool yourself:
+
+```bash
+git clone https://github.com/pitwch/relay-printix.git
+cd relay-printix
+go build
+```
+
+This creates `printix-relay.exe` (Windows) or `printix-relay` (Linux/macOS) in the project folder.
